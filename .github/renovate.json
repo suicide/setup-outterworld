@@ -8,9 +8,18 @@
     {
       "customType": "regex",
       "managerFilePatterns": ["/^inventory\\/group_vars\\/all\\.yml$/"],
-      "matchStrings": ["(?m)^cert_manager_chart_version:\\s*(?<currentValue>\\S+)\\s*$"],
-      "depNameTemplate": "cert-manager/cert-manager",
+      "matchStrings": ["(?m)^flux_version:\\s*(?<currentValue>\\S+)\\s*$"],
+      "depNameTemplate": "fluxcd/flux2",
       "datasourceTemplate": "github-releases",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure\\/cert-manager\\/helmrelease\\.yaml$/"],
+      "matchStrings": ["(?m)^\\s+version:\\s*(?<currentValue>\\S+)\\s*$"],
+      "depNameTemplate": "cert-manager",
+      "datasourceTemplate": "helm",
+      "registryUrlTemplate": "https://charts.jetstack.io",
       "versioningTemplate": "semver-coerced"
     },
     {
