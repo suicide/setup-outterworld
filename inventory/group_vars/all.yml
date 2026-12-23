@@ -22,7 +22,7 @@ fail2ban_bantime: 1h
 fail2ban_findtime: 10m
 fail2ban_maxretry: 5
 
-flux_version: v2.8.6
+flux_version: v2.10.2
 flux_git_url: https://github.com/suicide/setup-outterworld.git
 flux_git_branch: master
 flux_git_repository_name: platform-config
