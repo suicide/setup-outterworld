@@ -35,7 +35,7 @@ spec:
         rule:
           - /config/alert-rules.yaml
         rule.defaultRuleType: vlogs
-        rule.configCheckInterval: 1m
+        configCheckInterval: 1m
         external.label: cluster=${CLUSTER_NAME:=unknown}
       resources:
         requests:

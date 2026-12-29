@@ -32,7 +32,7 @@ spec:
         loggerFormat: json
         rule:
           - /config/alert-rules.yaml
-        rule.configCheckInterval: 1m
+        configCheckInterval: 1m
         external.label: cluster=${CLUSTER_NAME:=unknown}
       resources:
         requests:

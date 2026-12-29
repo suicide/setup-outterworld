@@ -91,7 +91,7 @@ kubectl -n monitoring port-forward svc/alertmanager 9093:9093
 - Metric alerts: `infrastructure/monitoring/alerting/vmalert-metrics-rules.yaml`
 - Log alerts (LogsQL): `infrastructure/monitoring/alerting/vmalert-logs-rules.yaml`
 
-Both `vmalert` instances poll for ConfigMap updates every `1m` (`-rule.configCheckInterval=1m`), so rules reload automatically after Flux reconciles.
+Both `vmalert` instances poll for ConfigMap updates every `1m` (`-configCheckInterval=1m`), so rules reload automatically after Flux reconciles.
 
 ### Testing changes on a single canary cluster
 
