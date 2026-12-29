@@ -1,0 +1,33 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: monitoring
+spec:
+  interval: 10m0s
+  releaseName: victoria-logs
+  chart:
+    spec:
+      chart: victoria-logs-single
+      version: 0.13.16
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics
+        namespace: flux-system
+  values:
+    server:
+      fullnameOverride: victoria-logs
+      retentionPeriod: 14d
+      retentionDiskSpaceUsage: 8Gi
+      service:
+        clusterIP: ""
+      persistentVolume:
+        enabled: true
+        size: 10Gi
+      resources:
+        requests:
+          cpu: 25m
+          memory: 64Mi
+        limits:
+          cpu: 300m
+          memory: 256Mi

@@ -1,0 +1,48 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vmalert-logs
+  namespace: monitoring
+spec:
+  interval: 10m0s
+  releaseName: vmalert-logs
+  chart:
+    spec:
+      chart: victoria-metrics-alert
+      version: 0.56.0
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics
+        namespace: flux-system
+  values:
+    server:
+      fullnameOverride: vmalert-logs
+      configMap: vmalert-logs-rules
+      service:
+        clusterIP: ""
+      datasource:
+        url: http://victoria-logs.monitoring.svc.cluster.local:9428
+      remoteWrite:
+        url: http://victoria-metrics.monitoring.svc.cluster.local:8428
+      remoteRead:
+        url: http://victoria-metrics.monitoring.svc.cluster.local:8428
+      notifier:
+        url: http://alertmanager.monitoring.svc.cluster.local:9093
+      extraArgs:
+        envflag.enable: true
+        envflag.prefix: VM_
+        loggerFormat: json
+        rule:
+          - /config/alert-rules.yaml
+        rule.defaultRuleType: vlogs
+        rule.configCheckInterval: 1m
+        external.label: cluster=${CLUSTER_NAME:=unknown}
+      resources:
+        requests:
+          cpu: 10m
+          memory: 24Mi
+        limits:
+          cpu: 100m
+          memory: 96Mi
+    alertmanager:
+      enabled: false

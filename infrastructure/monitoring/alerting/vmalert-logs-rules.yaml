@@ -1,0 +1,56 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vmalert-logs-rules
+  namespace: monitoring
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+data:
+  alert-rules.yaml: |
+    groups:
+      - name: workload-error-logs
+        type: vlogs
+        interval: 1m
+        rules:
+          - alert: WorkloadFatalOrPanicLog
+            expr: >-
+              _time:5m
+              NOT kubernetes.pod_namespace:in(kube-system, monitoring, flux-system)
+              _msg:~"(?i)\\b(panic|fatal|oom[- ]?killer|out of memory|sigsegv|segfault|unhandledpromiserejection)\\b"
+              | stats by (kubernetes.pod_namespace, kubernetes.pod_name, kubernetes.container_name) count() as error_count
+              | filter error_count:>0
+            for: 0m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Fatal/panic log in {{ index .Labels \"kubernetes.pod_namespace\" }}/{{ index .Labels \"kubernetes.pod_name\" }}"
+              description: "Container {{ index .Labels \"kubernetes.container_name\" }} logged {{ $value }} fatal/panic error(s) in the last 5m."
+
+          - alert: WorkloadErrorLogBurst
+            expr: >-
+              _time:5m
+              NOT kubernetes.pod_namespace:in(kube-system, monitoring)
+              _msg:~"(?i)\\b(error|err|exception|traceback|fatal|panic)\\b"
+              | stats by (kubernetes.pod_namespace, kubernetes.pod_name, kubernetes.container_name) count() as error_count
+              | filter error_count:>20
+            for: 2m
+            labels:
+              severity: warning
+            annotations:
+              summary: "High error log rate in {{ index .Labels \"kubernetes.pod_namespace\" }}/{{ index .Labels \"kubernetes.pod_name\" }}"
+              description: "Container {{ index .Labels \"kubernetes.container_name\" }} logged {{ $value }} error lines in the last 5m."
+
+          # Example targeted rule for a specific workload/error string:
+          # - alert: SpecificWorkloadError
+          #   expr: >-
+          #     _time:5m
+          #     kubernetes.pod_namespace:"my-namespace"
+          #     _msg:~"MY_SPECIFIC_ERROR_PATTERN"
+          #     | stats by (kubernetes.pod_namespace, kubernetes.pod_name, kubernetes.container_name) count() as matches
+          #     | filter matches:>0
+          #   for: 0m
+          #   labels:
+          #     severity: critical
+          #   annotations:
+          #     summary: "Specific error matched in {{ index .Labels \"kubernetes.pod_namespace\" }}/{{ index .Labels \"kubernetes.pod_name\" }}"
+          #     description: "Matched {{ $value }} occurrence(s) in the last 5m."

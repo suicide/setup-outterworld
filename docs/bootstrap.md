@@ -63,8 +63,9 @@ ansible-playbook -i inventory/hosts.yml playbooks/site.yml --limit outterworld3
 
 ## Git-crypt bootstrap input
 
-The site playbook reads `secrets/letsencrypt-email` from the local checkout and applies it as the `flux-system/cluster-vars` Secret on the target cluster.
+The site playbook reads `secrets/letsencrypt-email` (and `secrets/monitoring-discord-webhook`, or optional per-host `secrets/monitoring-discord-webhook-<hostname>`) from the local checkout and applies them into the `flux-system/cluster-vars` Secret on the target cluster alongside `CLUSTER_NAME`.
 
-- The file stays encrypted in Git with `git-crypt`.
+- Files under `secrets/` stay encrypted in Git with `git-crypt`.
 - Ansible is the only owner of `cluster-vars`.
-- Flux consumes `cluster-vars` for manifest substitution, including the `cert-manager` `ClusterIssuer` email.
+- Flux consumes `cluster-vars` for manifest substitution, including the `cert-manager` `ClusterIssuer` email and the monitoring `CLUSTER_NAME` / Discord webhook Secret.
+- `secrets/monitoring-discord-webhook` is required before running `playbooks/site.yml` on any cluster that enables `infrastructure/monitoring`.

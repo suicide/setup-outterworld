@@ -1,0 +1,88 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vmalert-metrics
+  namespace: monitoring
+spec:
+  interval: 10m0s
+  releaseName: vmalert-metrics
+  chart:
+    spec:
+      chart: victoria-metrics-alert
+      version: 0.56.0
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics
+        namespace: flux-system
+  values:
+    server:
+      fullnameOverride: vmalert-metrics
+      configMap: vmalert-metrics-rules
+      service:
+        clusterIP: ""
+      datasource:
+        url: http://victoria-metrics.monitoring.svc.cluster.local:8428
+      remoteWrite:
+        url: http://victoria-metrics.monitoring.svc.cluster.local:8428
+      remoteRead:
+        url: http://victoria-metrics.monitoring.svc.cluster.local:8428
+      extraArgs:
+        envflag.enable: true
+        envflag.prefix: VM_
+        loggerFormat: json
+        rule:
+          - /config/alert-rules.yaml
+        rule.configCheckInterval: 1m
+        external.label: cluster=${CLUSTER_NAME:=unknown}
+      resources:
+        requests:
+          cpu: 10m
+          memory: 24Mi
+        limits:
+          cpu: 100m
+          memory: 96Mi
+    alertmanager:
+      enabled: true
+      fullnameOverride: alertmanager
+      retention: 120h
+      service:
+        clusterIP: ""
+      extraVolumes:
+        - name: discord-webhook
+          secret:
+            secretName: monitoring-discord-webhook
+      extraVolumeMounts:
+        - name: discord-webhook
+          mountPath: /etc/alertmanager/secrets
+          readOnly: true
+      resources:
+        requests:
+          cpu: 10m
+          memory: 24Mi
+        limits:
+          cpu: 100m
+          memory: 96Mi
+      config:
+        global:
+          resolve_timeout: 5m
+        route:
+          receiver: discord
+          group_by:
+            - cluster
+            - alertname
+            - namespace
+          group_wait: 30s
+          group_interval: 5m
+          repeat_interval: 6h
+        receivers:
+          - name: discord
+            discord_configs:
+              - send_resolved: true
+                webhook_url_file: /etc/alertmanager/secrets/webhook_url
+                title: >-
+                  [{{ .CommonLabels.cluster | default "unknown" }}] {{ if eq .Status "firing" }}FIRING{{ else }}RESOLVED{{ end }}: {{ .CommonLabels.alertname }} ({{ .CommonLabels.severity | default "info" }})
+                message: |-
+                  {{ range .Alerts -}}
+                  - **{{ .Annotations.summary | default .Labels.alertname }}**
+                    {{ .Annotations.description }}
+                  {{ end -}}

@@ -57,9 +57,49 @@ Then use a kubeconfig that points to `https://127.0.0.1:6443`.
 
 ## Flux
 
-Each cluster runs Flux and reconciles its cluster entrypoint under `clusters/<hostname>/`, which in turn includes the shared `infrastructure/` manifests.
+Each cluster runs Flux and reconciles its cluster entrypoint under `clusters/<hostname>/`, which includes the shared `infrastructure/` manifests and any opt-in components (such as `infrastructure/monitoring`).
 
-Ansible bootstraps a `flux-system/cluster-vars` Secret from `secrets/letsencrypt-email`.
+Ansible bootstraps a `flux-system/cluster-vars` Secret from `secrets/letsencrypt-email` and `secrets/monitoring-discord-webhook` (plus `CLUSTER_NAME`).
+
+## Monitoring and logs
+
+Clusters that include `../../infrastructure/monitoring` run a lightweight self-contained monitoring stack in namespace `monitoring`:
+
+- `kube-state-metrics`: Kubernetes workload, pod, job, node, and PVC state metrics
+- `victoria-metrics`: scrapes `kube-state-metrics`, cAdvisor container/node metrics, kubelet PVC stats, and pods annotated with `prometheus.io/scrape: "true"` (`14d` retention, `5Gi` PVC)
+- `victoria-logs` + `victoria-logs-collector` (`vlagent` DaemonSet): collects container logs from `/var/log/pods` (`14d` retention, `8Gi` cap on a `10Gi` PVC)
+- `vmalert-metrics` + embedded `alertmanager`: evaluates crash/OOM/restart/health rules and sends Discord notifications
+- `vmalert-logs`: evaluates LogsQL fatal/panic and error-burst rules (`type: vlogs`)
+
+### Accessing UIs locally
+
+None of the monitoring services are exposed publicly. Port-forward over your SSH session or tunnel:
+
+```bash
+# VictoriaLogs UI (LogsQL) -> http://127.0.0.1:9428/select/vmui/
+kubectl -n monitoring port-forward svc/victoria-logs 9428:9428
+
+# VictoriaMetrics UI (MetricsQL) -> http://127.0.0.1:8428/vmui/
+kubectl -n monitoring port-forward svc/victoria-metrics 8428:8428
+
+# Alertmanager UI -> http://127.0.0.1:9093
+kubectl -n monitoring port-forward svc/alertmanager 9093:9093
+```
+
+### Adding custom alert or error-log rules
+
+- Metric alerts: `infrastructure/monitoring/alerting/vmalert-metrics-rules.yaml`
+- Log alerts (LogsQL): `infrastructure/monitoring/alerting/vmalert-logs-rules.yaml`
+
+Both `vmalert` instances poll for ConfigMap updates every `1m` (`-rule.configCheckInterval=1m`), so rules reload automatically after Flux reconciles.
+
+### Testing changes on a single canary cluster
+
+To test a Helm chart bump, scrape update, or new log rule on a single cluster (for example `outterworld3`) before rolling it out everywhere:
+
+1. Put the temporary change in `infrastructure/monitoring/canary/base/` or `infrastructure/monitoring/canary/alerting/`
+2. Patch `spec.path` on `monitoring-base` or `monitoring-alerting` in `clusters/outterworld3/kustomization.yaml` to point to `./infrastructure/monitoring/canary/...`
+3. Verify on `outterworld3`, then promote the change to `base/` or `alerting/` and remove the canary patch
 
 ## cert-manager
 

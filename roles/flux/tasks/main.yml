@@ -13,6 +13,46 @@
       - lookup('ansible.builtin.file', playbook_dir ~ '/../secrets/letsencrypt-email') | trim | length > 0
     fail_msg: secrets/letsencrypt-email must exist and contain the Let's Encrypt contact email.
 
+- name: Check whether monitoring is enabled for this cluster
+  ansible.builtin.set_fact:
+    flux_monitoring_enabled: >-
+      {{
+        'infrastructure/monitoring' in
+        lookup('ansible.builtin.file', playbook_dir ~ '/../clusters/' ~ inventory_hostname ~ '/kustomization.yaml')
+      }}
+
+- name: Locate local monitoring Discord webhook secret file
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ playbook_dir }}/../secrets/monitoring-discord-webhook-{{ inventory_hostname }}"
+    - "{{ playbook_dir }}/../secrets/monitoring-discord-webhook"
+  delegate_to: localhost
+  become: false
+  register: flux_monitoring_webhook_stats
+
+- name: Select local monitoring Discord webhook secret path
+  ansible.builtin.set_fact:
+    flux_monitoring_webhook_path: >-
+      {{
+        (flux_monitoring_webhook_stats.results
+         | selectattr('stat.exists', 'equalto', true)
+         | map(attribute='stat.path')
+         | list
+         | first) | default('')
+      }}
+
+- name: Ensure monitoring Discord webhook file is present when enabled
+  ansible.builtin.assert:
+    that:
+      - flux_monitoring_webhook_path | length > 0
+      - lookup('ansible.builtin.file', flux_monitoring_webhook_path) | trim | length > 0
+    fail_msg: >-
+      secrets/monitoring-discord-webhook (or
+      secrets/monitoring-discord-webhook-{{ inventory_hostname }}) must exist and
+      contain the Discord webhook URL when monitoring is enabled.
+  when: flux_monitoring_enabled | bool
+
 - name: Install Flux controllers
   ansible.builtin.command: >-
     kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml apply -f
@@ -59,7 +99,11 @@
         namespace: flux-system
       type: Opaque
       stringData:
+        CLUSTER_NAME: {{ inventory_hostname | to_json }}
         LETSENCRYPT_EMAIL: {{ lookup('ansible.builtin.file', playbook_dir ~ '/../secrets/letsencrypt-email') | trim | to_json }}
+        {% if flux_monitoring_webhook_path | length > 0 -%}
+        MONITORING_DISCORD_WEBHOOK_URL: {{ lookup('ansible.builtin.file', flux_monitoring_webhook_path) | trim | to_json }}
+        {% endif -%}
 
 - name: Apply Flux bootstrap variables Secret
   ansible.builtin.command: kubectl --kubeconfig /etc/rancher/k3s/k3s.yaml apply -f /tmp/flux-cluster-vars.yaml

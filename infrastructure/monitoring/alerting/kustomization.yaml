@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - discord-webhook-secret.yaml
+  - vmalert-metrics-rules.yaml
+  - vmalert-logs-rules.yaml
+  - vmalert-metrics-helmrelease.yaml
+  - vmalert-logs-helmrelease.yaml

@@ -24,6 +24,30 @@
     },
     {
       "customType": "regex",
+      "managerFilePatterns": [
+        "/^infrastructure\\/monitoring\\/base\\/kube-state-metrics-helmrelease\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?m)^\\s+chart:\\s*(?<depName>\\S+)\\r?\\n\\s+version:\\s*(?<currentValue>\\S+)\\s*$"
+      ],
+      "datasourceTemplate": "helm",
+      "registryUrlTemplate": "https://prometheus-community.github.io/helm-charts",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^infrastructure\\/monitoring\\/(?:base|alerting)\\/(?:victoria-|vmalert-).*-helmrelease\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?m)^\\s+chart:\\s*(?<depName>\\S+)\\r?\\n\\s+version:\\s*(?<currentValue>\\S+)\\s*$"
+      ],
+      "datasourceTemplate": "helm",
+      "registryUrlTemplate": "https://victoriametrics.github.io/helm-charts/",
+      "versioningTemplate": "semver-coerced"
+    },
+    {
+      "customType": "regex",
       "managerFilePatterns": ["/^inventory\\/group_vars\\/all\\.yml$/"],
       "matchStrings": ["(?m)^helm_version:\\s*(?<currentValue>\\S+)\\s*$"],
       "depNameTemplate": "helm/helm",
