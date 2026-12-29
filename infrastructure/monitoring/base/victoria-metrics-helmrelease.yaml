@@ -36,8 +36,8 @@ spec:
           cpu: 25m
           memory: 64Mi
         limits:
-          cpu: 300m
-          memory: 256Mi
+          cpu: 1000m
+          memory: 512Mi
       scrape:
         enabled: true
         config:
