@@ -18,7 +18,7 @@ spec:
     server:
       fullnameOverride: victoria-logs
       retentionPeriod: 14d
-      retentionDiskSpaceUsage: 8Gi
+      retentionDiskSpaceUsage: 8
       service:
         clusterIP: ""
       persistentVolume:
