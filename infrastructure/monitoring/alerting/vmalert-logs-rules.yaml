@@ -30,6 +30,7 @@ data:
             expr: >-
               _time:5m
               NOT kubernetes.pod_namespace:in(kube-system, monitoring)
+              NOT (kubernetes.pod_namespace:nwaku _msg:"Push to peer failed")
               _msg:~"(?i)\\b(error|err|exception|traceback|fatal|panic)\\b"
               | stats by (kubernetes.pod_namespace, kubernetes.pod_name, kubernetes.container_name) count() as error_count
               | filter error_count:>20
